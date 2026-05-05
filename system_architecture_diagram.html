@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System Architecture Diagram - Smart Hostel Service System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Times New Roman', Times, serif;
+        }
+
+        body {
+            background: white;
+            color: black;
+            padding: 30px 40px;
+        }
+
+        /* ── HEADER ── */
+        .page-header {
+            text-align: center;
+            margin-bottom: 28px;
+            border-bottom: 2px solid black;
+            padding-bottom: 14px;
+        }
+
+        .page-header h1 {
+            font-size: 17px;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 4px;
+        }
+
+        .page-header p {
+            font-size: 12px;
+            font-style: italic;
+        }
+
+        /* ── OUTER WRAPPER ── */
+        .arch-wrapper {
+            display: flex;
+            flex-direction: column;
+            gap: 0;
+        }
+
+        /* ── TOP ROW: 3 COLUMNS + 2 ARROWS ── */
+        .top-row {
+            display: grid;
+            grid-template-columns: 1fr 60px 1fr 60px 1fr;
+            align-items: stretch;
+            gap: 0;
+        }
+
+        /* ── COLUMN ── */
+        .column {
+            border: 2px solid black;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .col-header {
+            background: #1a1a1a;
+            color: white;
+            text-align: center;
+            padding: 10px 8px;
+            font-size: 13px;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .col-header .col-tech {
+            font-size: 10px;
+            font-weight: normal;
+            font-style: italic;
+            margin-top: 3px;
+            color: #ccc;
+        }
+
+        .col-body {
+            padding: 12px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        /* ── SECTION ── */
+        .sec {
+            border: 1px solid black;
+        }
+
+        .sec-title {
+            background: #e0e0e0;
+            border-bottom: 1px solid black;
+            padding: 4px 8px;
+            font-size: 10px;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .sec-body {
+            padding: 8px;
+        }
+
+        /* ── ROLE PILLS ── */
+        .role-row {
+            display: flex;
+            gap: 5px;
+        }
+
+        .role-pill {
+            flex: 1;
+            border: 1px solid black;
+            padding: 5px 4px;
+            font-size: 10px;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        /* ── FEATURE LIST ── */
+        .feat-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .feat-list li {
+            font-size: 10px;
+            padding: 3px 0 3px 12px;
+            border-bottom: 1px dotted #bbb;
+            position: relative;
+        }
+
+        .feat-list li:last-child { border-bottom: none; }
+
+        .feat-list li::before {
+            content: '▸';
+            position: absolute;
+            left: 0;
+            font-size: 9px;
+        }
+
+        /* ── TAG GRID ── */
+        .tag-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4px;
+        }
+
+        .tag {
+            border: 1px solid black;
+            padding: 4px 5px;
+            font-size: 9.5px;
+            text-align: center;
+        }
+
+        /* ── DB TAGS ── */
+        .db-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+        }
+
+        .db-tag {
+            border: 1px solid black;
+            padding: 3px 7px;
+            font-size: 9.5px;
+            font-family: 'Courier New', monospace;
+        }
+
+        /* ── DASHED SECTION (AUTH) ── */
+        .sec-dashed {
+            border: 1px dashed black;
+        }
+
+        .sec-dashed .sec-title {
+            background: #f0f0f0;
+            border-bottom: 1px dashed black;
+        }
+
+        /* ── ARROW COLUMN ── */
+        .arrow-col {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            padding: 0 4px;
+        }
+
+        .arr-line {
+            width: 100%;
+            height: 2px;
+            background: black;
+            position: relative;
+        }
+
+        .arr-right {
+            display: flex;
+            align-items: center;
+            width: 100%;
+            gap: 0;
+        }
+
+        .arr-right .line {
+            flex: 1;
+            height: 2px;
+            background: black;
+        }
+
+        .arr-right .head {
+            width: 0;
+            height: 0;
+            border-top: 6px solid transparent;
+            border-bottom: 6px solid transparent;
+            border-left: 9px solid black;
+        }
+
+        .arr-left {
+            display: flex;
+            align-items: center;
+            width: 100%;
+            gap: 0;
+        }
+
+        .arr-left .head {
+            width: 0;
+            height: 0;
+            border-top: 6px solid transparent;
+            border-bottom: 6px solid transparent;
+            border-right: 9px solid black;
+        }
+
+        .arr-left .line {
+            flex: 1;
+            height: 2px;
+            background: black;
+        }
+
+        .arr-label {
+            font-size: 9px;
+            font-style: italic;
+            text-align: center;
+            line-height: 1.4;
+        }
+
+        /* ── BOTTOM ROW: FLOW STEPS ── */
+        .flow-row {
+            margin-top: 20px;
+            border: 2px solid black;
+        }
+
+        .flow-header {
+            background: #1a1a1a;
+            color: white;
+            padding: 7px 14px;
+            font-size: 11px;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .flow-steps {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            align-items: center;
+        }
+
+        .flow-step {
+            padding: 10px 8px;
+            text-align: center;
+            border-right: 1px solid black;
+        }
+
+        .flow-step:last-child { border-right: none; }
+
+        .step-num {
+            font-size: 18px;
+            font-weight: bold;
+            line-height: 1;
+            margin-bottom: 4px;
+        }
+
+        .step-title {
+            font-size: 10px;
+            font-weight: bold;
+            text-transform: uppercase;
+            margin-bottom: 3px;
+        }
+
+        .step-desc {
+            font-size: 9px;
+            color: #333;
+            line-height: 1.4;
+        }
+
+        .flow-arrow-step {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        /* ── FOOTER ── */
+        .page-footer {
+            margin-top: 16px;
+            border-top: 1px solid black;
+            padding-top: 8px;
+            display: flex;
+            justify-content: space-between;
+            font-size: 10px;
+            font-style: italic;
+            color: #444;
+        }
+
+        @media print {
+            body { padding: 15px 20px; }
+            * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- PAGE HEADER -->
+    <div class="page-header">
+        <h1>System Architecture Diagram — Query Flow</h1>
+        <p>Smart Hostel Service System &nbsp;|&nbsp; Full-Stack Web Application &nbsp;|&nbsp; Client–Server Architecture</p>
+    </div>
+
+    <div class="arch-wrapper">
+
+        <!-- TOP ROW -->
+        <div class="top-row">
+
+            <!-- ══════════ COLUMN 1: CLIENT ══════════ -->
+            <div class="column">
+                <div class="col-header">
+                    Client (Frontend)
+                    <div class="col-tech">React.js + Vite</div>
+                </div>
+                <div class="col-body">
+
+                    <div class="sec">
+                        <div class="sec-title">User Roles</div>
+                        <div class="sec-body">
+                            <div class="role-row">
+                                <div class="role-pill">Student</div>
+                                <div class="role-pill">Maintenance Staff</div>
+                                <div class="role-pill">Warden</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="sec">
+                        <div class="sec-title">React SPA — Pages & Features</div>
+                        <div class="sec-body">
+                            <ul class="feat-list">
+                                <li>Login / Register</li>
+                                <li>Submit Complaint</li>
+                                <li>Track Complaint Status</li>
+                                <li>Assign Maintenance Staff</li>
+                                <li>Warden Resolution Panel</li>
+                                <li>View Service History</li>
+                                <li>Submit Feedback & Rating</li>
+                                <li>Manage Profile</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="sec">
+                        <div class="sec-title">Frontend Service Layer</div>
+                        <div class="sec-body">
+                            <div class="tag-grid">
+                                <div class="tag">Auth Service</div>
+                                <div class="tag">Complaint Service</div>
+                                <div class="tag">Staff Service</div>
+                                <div class="tag">Warden Service</div>
+                                <div class="tag">Feedback Service</div>
+                                <div class="tag">Report Service</div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- ══════════ ARROW 1 ══════════ -->
+            <div class="arrow-col">
+                <div class="arr-right">
+                    <div class="line"></div>
+                    <div class="head"></div>
+                </div>
+                <div class="arr-label">HTTPS Request<br>+ JWT Token</div>
+                <div style="height:16px;"></div>
+                <div class="arr-label">JSON<br>Response</div>
+                <div class="arr-left">
+                    <div class="head"></div>
+                    <div class="line"></div>
+                </div>
+            </div>
+
+            <!-- ══════════ COLUMN 2: SERVER ══════════ -->
+            <div class="column">
+                <div class="col-header">
+                    Server (Backend)
+                    <div class="col-tech">Spring Boot + Java</div>
+                </div>
+                <div class="col-body">
+
+                    <div class="sec sec-dashed">
+                        <div class="sec-title">Security — JWT Authentication</div>
+                        <div class="sec-body">
+                            <ul class="feat-list">
+                                <li>Register / Login Endpoints</li>
+                                <li>JWT Token Generation & Verification</li>
+                                <li>BCrypt Password Encryption</li>
+                                <li>Role-Based Access Control</li>
+                                <li>CORS Configuration</li>
+                                <li>Stateless Session Handling</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="sec">
+                        <div class="sec-title">REST API — Controller Layer</div>
+                        <div class="sec-body">
+                            <div class="tag-grid">
+                                <div class="tag">Auth Controller</div>
+                                <div class="tag">User Controller</div>
+                                <div class="tag">Complaint Controller</div>
+                                <div class="tag">Staff Controller</div>
+                                <div class="tag">Warden Controller</div>
+                                <div class="tag">Feedback Controller</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="sec">
+                        <div class="sec-title">Business Logic — Service Layer</div>
+                        <div class="sec-body">
+                            <div class="tag-grid">
+                                <div class="tag">Auth Service</div>
+                                <div class="tag">User Service</div>
+                                <div class="tag">Complaint Service</div>
+                                <div class="tag">Staff Service</div>
+                                <div class="tag">Warden Service</div>
+                                <div class="tag">Report Service</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="sec">
+                        <div class="sec-title">Data Access — Repository Layer (JPA)</div>
+                        <div class="sec-body">
+                            <div class="tag-grid">
+                                <div class="tag">UserRepo</div>
+                                <div class="tag">StudentRepo</div>
+                                <div class="tag">StaffRepo</div>
+                                <div class="tag">WardenRepo</div>
+                                <div class="tag">ComplaintRepo</div>
+                                <div class="tag">CategoryRepo</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="sec">
+                        <div class="sec-title">ORM Mapping — Entity Layer (Hibernate)</div>
+                        <div class="sec-body">
+                            <div class="tag-grid">
+                                <div class="tag">User</div>
+                                <div class="tag">Student</div>
+                                <div class="tag">MaintenanceStaff</div>
+                                <div class="tag">Warden</div>
+                                <div class="tag">ServiceRequest</div>
+                                <div class="tag">ComplaintCategory</div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- ══════════ ARROW 2 ══════════ -->
+            <div class="arrow-col">
+                <div class="arr-right">
+                    <div class="line"></div>
+                    <div class="head"></div>
+                </div>
+                <div class="arr-label">SQL Query<br>(JPA / Hibernate)</div>
+                <div style="height:16px;"></div>
+                <div class="arr-label">Query<br>Result Set</div>
+                <div class="arr-left">
+                    <div class="head"></div>
+                    <div class="line"></div>
+                </div>
+            </div>
+
+            <!-- ══════════ COLUMN 3: DATABASE ══════════ -->
+            <div class="column">
+                <div class="col-header">
+                    Database Layer
+                    <div class="col-tech">PostgreSQL</div>
+                </div>
+                <div class="col-body">
+
+                    <div class="sec">
+                        <div class="sec-title">Core Database Properties</div>
+                        <div class="sec-body">
+                            <ul class="feat-list">
+                                <li>Relational Data Storage</li>
+                                <li>Normalized Schema (BCNF)</li>
+                                <li>Primary & Foreign Key Constraints</li>
+                                <li>Referential Integrity</li>
+                                <li>HikariCP Connection Pooling</li>
+                                <li>ACID Transaction Management</li>
+                                <li>MVCC Concurrency Control</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="sec">
+                        <div class="sec-title">Main Tables</div>
+                        <div class="sec-body">
+                            <div class="db-tags">
+                                <span class="db-tag">users</span>
+                                <span class="db-tag">students</span>
+                                <span class="db-tag">maintenance_staff</span>
+                                <span class="db-tag">warden</span>
+                                <span class="db-tag">complaint_categories</span>
+                                <span class="db-tag">service_requests</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="sec">
+                        <div class="sec-title">Advanced PostgreSQL Features</div>
+                        <div class="sec-body">
+                            <ul class="feat-list">
+                                <li>Indexing Strategies</li>
+                                <li>JSONB Data Type</li>
+                                <li>Array Data Type</li>
+                                <li>CTEs & Window Functions</li>
+                                <li>EXPLAIN ANALYZE</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="sec">
+                        <div class="sec-title">SQL Operations</div>
+                        <div class="sec-body">
+                            <div class="tag-grid">
+                                <div class="tag">SELECT / JOIN</div>
+                                <div class="tag">INSERT</div>
+                                <div class="tag">UPDATE</div>
+                                <div class="tag">DELETE</div>
+                                <div class="tag">Subqueries</div>
+                                <div class="tag">Aggregations</div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+
+        <!-- ══════════ BOTTOM: QUERY FLOW STEPS ══════════ -->
+        <div class="flow-row">
+            <div class="flow-header">Query Flow — Step by Step</div>
+            <div class="flow-steps">
+                <div class="flow-step">
+                    <div class="step-num">01</div>
+                    <div class="step-title">User Action</div>
+                    <div class="step-desc">Student submits complaint via React UI</div>
+                </div>
+                <div class="flow-arrow-step">→</div>
+                <div class="flow-step">
+                    <div class="step-num">02</div>
+                    <div class="step-title">HTTPS Request</div>
+                    <div class="step-desc">Request sent with JWT token in header</div>
+                </div>
+                <div class="flow-arrow-step">→</div>
+                <div class="flow-step">
+                    <div class="step-num">03</div>
+                    <div class="step-title">Auth Filter</div>
+                    <div class="step-desc">JWT validated, role verified by filter chain</div>
+                </div>
+                <div class="flow-arrow-step">→</div>
+                <div class="flow-step">
+                    <div class="step-num">04</div>
+                    <div class="step-title">Controller</div>
+                    <div class="step-desc">Complaint Controller receives and routes request</div>
+                </div>
+                <div class="flow-arrow-step">→</div>
+                <div class="flow-step">
+                    <div class="step-num">05</div>
+                    <div class="step-title">Service</div>
+                    <div class="step-desc">Business logic processed in Service Layer</div>
+                </div>
+                <div class="flow-arrow-step">→</div>
+                <div class="flow-step">
+                    <div class="step-num">06</div>
+                    <div class="step-title">Repository</div>
+                    <div class="step-desc">JPA Repository executes SQL on PostgreSQL</div>
+                </div>
+                <div class="flow-arrow-step">→</div>
+                <div class="flow-step">
+                    <div class="step-num">07</div>
+                    <div class="step-title">Response</div>
+                    <div class="step-desc">JSON response returned to React frontend</div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- FOOTER -->
+    <div class="page-footer">
+        <span>Smart Hostel Service System — System Architecture Diagram</span>
+        <span>Full-Stack: React + Spring Boot + PostgreSQL</span>
+    </div>
+
+</body>
+</html>

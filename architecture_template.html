@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System Architecture Diagram</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+
+        body {
+            background: #f0f2f5;
+            color: #0f172a;
+            padding: 28px 32px;
+        }
+
+        /* ── HEADER ── */
+        .page-header {
+            text-align: center;
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 2px solid #0f172a;
+        }
+        .page-header h1 {
+            font-size: 20px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: #0f172a;
+        }
+        .page-header p {
+            font-size: 12px;
+            color: #64748b;
+            margin-top: 4px;
+            font-style: italic;
+        }
+
+        /* ── DIAGRAM ── */
+        .diagram {
+            display: flex;
+            flex-direction: column;
+            gap: 0;
+        }
+
+        /* ── LAYER ── */
+        .layer-block {
+            border: 1.5px solid #cbd5e1;
+            border-radius: 12px;
+            background: #ffffff;
+            overflow: hidden;
+        }
+
+        .layer-block.security {
+            border-style: dashed;
+            border-color: #94a3b8;
+            background: #fafafa;
+        }
+
+        .layer-block.database {
+            background: #f8fafc;
+        }
+
+        .layer-head {
+            background: #0f172a;
+            color: white;
+            padding: 8px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .layer-head-title {
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .layer-head-badge {
+            font-size: 10px;
+            background: rgba(255,255,255,0.15);
+            border: 1px solid rgba(255,255,255,0.3);
+            border-radius: 20px;
+            padding: 2px 10px;
+            font-style: italic;
+        }
+
+        .layer-body {
+            padding: 14px;
+        }
+
+        /* ── FRONTEND CARDS ── */
+        .frontend-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+        }
+
+        .f-card {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 12px 10px;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.2s ease;
+            cursor: default;
+        }
+
+        .f-card::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 3px;
+            background: #0f172a;
+        }
+
+        .f-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+            background: white;
+        }
+
+        .f-card-icon {
+            font-size: 20px;
+            margin-bottom: 8px;
+            display: block;
+        }
+
+        .f-card-title {
+            font-size: 12px;
+            font-weight: 700;
+            color: #0f172a;
+            margin-bottom: 6px;
+        }
+
+        .f-card-list {
+            list-style: none;
+        }
+
+        .f-card-list li {
+            font-size: 10px;
+            color: #64748b;
+            padding: 2px 0;
+            border-bottom: 1px dotted #e2e8f0;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .f-card-list li:last-child { border-bottom: none; }
+
+        .f-card-list li::before {
+            content: '▸';
+            font-size: 8px;
+            color: #94a3b8;
+            flex-shrink: 0;
+        }
+
+        /* ── CONNECTOR ── */
+        .connector {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0;
+            padding: 6px 0;
+        }
+
+        .conn-line {
+            flex: 1;
+            height: 1.5px;
+            background: #cbd5e1;
+            max-width: 120px;
+        }
+
+        .conn-badge {
+            background: #0f172a;
+            color: white;
+            border-radius: 20px;
+            padding: 4px 16px;
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: 0.3px;
+            white-space: nowrap;
+            position: relative;
+        }
+
+        .conn-badge::before {
+            content: '';
+            position: absolute;
+            left: -8px;
+            top: 50%;
+            transform: translateY(-50%);
+            border-top: 5px solid transparent;
+            border-bottom: 5px solid transparent;
+            border-right: 8px solid #0f172a;
+        }
+
+        .conn-badge.right::after {
+            content: '';
+            position: absolute;
+            right: -8px;
+            top: 50%;
+            transform: translateY(-50%);
+            border-top: 5px solid transparent;
+            border-bottom: 5px solid transparent;
+            border-left: 8px solid #0f172a;
+        }
+
+        /* ── SECURITY LAYER ── */
+        .security-inner {
+            display: grid;
+            grid-template-columns: 1fr 1px 1fr;
+            gap: 14px;
+            align-items: start;
+        }
+
+        .sec-divider {
+            background: #e2e8f0;
+            align-self: stretch;
+        }
+
+        .sec-group-title {
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: #475569;
+            margin-bottom: 8px;
+        }
+
+        .chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .chip {
+            background: #0f172a;
+            color: white;
+            border-radius: 20px;
+            padding: 4px 12px;
+            font-size: 10px;
+            font-weight: 500;
+            transition: all 0.2s;
+            cursor: default;
+        }
+
+        .chip:hover {
+            background: #334155;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+
+        .chip-outline {
+            background: transparent;
+            color: #0f172a;
+            border: 1.5px solid #0f172a;
+            border-radius: 20px;
+            padding: 4px 12px;
+            font-size: 10px;
+            font-weight: 600;
+            transition: all 0.2s;
+            cursor: default;
+        }
+
+        .chip-outline:hover {
+            background: #0f172a;
+            color: white;
+            transform: translateY(-2px);
+        }
+
+        /* ── BACKEND LAYER ── */
+        .backend-flow {
+            display: grid;
+            grid-template-columns: 1fr 28px 1fr 28px 1fr 28px 1fr 28px 1fr;
+            align-items: stretch;
+            gap: 0;
+        }
+
+        .b-card {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 12px 10px;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.2s ease;
+            cursor: default;
+        }
+
+        .b-card::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 3px;
+            background: #334155;
+        }
+
+        .b-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+            background: white;
+        }
+
+        .b-card-title {
+            font-size: 11px;
+            font-weight: 700;
+            color: #0f172a;
+            margin-bottom: 8px;
+            padding-bottom: 6px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .b-card-list {
+            list-style: none;
+        }
+
+        .b-card-list li {
+            font-size: 10px;
+            color: #64748b;
+            padding: 2px 0;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .b-card-list li::before {
+            content: '→';
+            font-size: 9px;
+            color: #94a3b8;
+            flex-shrink: 0;
+        }
+
+        .b-arrow {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #94a3b8;
+            font-size: 16px;
+            font-weight: 700;
+        }
+
+        /* ── DATABASE LAYER ── */
+        .db-grid {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 10px;
+        }
+
+        .db-card {
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            overflow: hidden;
+            transition: all 0.2s ease;
+            cursor: default;
+            background: white;
+        }
+
+        .db-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+            border-color: #94a3b8;
+        }
+
+        .db-head {
+            background: #0f172a;
+            color: white;
+            padding: 7px 10px;
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .db-body {
+            padding: 8px 10px;
+        }
+
+        .db-row {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            padding: 3px 0;
+            border-bottom: 1px dotted #e2e8f0;
+            font-size: 10px;
+            color: #475569;
+        }
+
+        .db-row:last-child { border-bottom: none; }
+
+        .db-badge {
+            font-size: 8px;
+            font-weight: 700;
+            padding: 1px 4px;
+            border-radius: 3px;
+            flex-shrink: 0;
+        }
+
+        .pk { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+        .fk { background: #dbeafe; color: #1e40af; border: 1px solid #93c5fd; }
+        .nd { background: #f1f5f9; color: #64748b; border: 1px solid #cbd5e1; }
+
+        /* ── FOOTER ── */
+        .page-footer {
+            margin-top: 16px;
+            padding-top: 12px;
+            border-top: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .legend {
+            display: flex;
+            gap: 14px;
+            align-items: center;
+        }
+
+        .leg {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 10px;
+            color: #64748b;
+        }
+
+        .leg-pk { width: 12px; height: 12px; border-radius: 2px; background: #fef3c7; border: 1px solid #fcd34d; }
+        .leg-fk { width: 12px; height: 12px; border-radius: 2px; background: #dbeafe; border: 1px solid #93c5fd; }
+        .leg-nd { width: 12px; height: 12px; border-radius: 2px; background: #f1f5f9; border: 1px solid #cbd5e1; }
+
+        .footer-right {
+            font-size: 10px;
+            color: #94a3b8;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- HEADER -->
+    <div class="page-header">
+        <h1>System Architecture Diagram — Query Flow</h1>
+        <p>Full-Stack Web Application &nbsp;·&nbsp; Client – Security – Server – Database &nbsp;·&nbsp; Spring Boot + React + PostgreSQL</p>
+    </div>
+
+    <div class="diagram">
+
+        <!-- ══════ LAYER 1: FRONTEND ══════ -->
+        <div class="layer-block">
+            <div class="layer-head">
+                <span class="layer-head-title">Layer 1 — Client (Frontend)</span>
+                <span class="layer-head-badge">React.js + Vite</span>
+            </div>
+            <div class="layer-body">
+                <div class="frontend-grid">
+
+                    <div class="f-card">
+                        <span class="f-card-icon">👤</span>
+                        <div class="f-card-title">Module 1</div>
+                        <ul class="f-card-list">
+                            <li>Feature description A</li>
+                            <li>Feature description B</li>
+                            <li>Feature description C</li>
+                            <li>Feature description D</li>
+                        </ul>
+                    </div>
+
+                    <div class="f-card">
+                        <span class="f-card-icon">📋</span>
+                        <div class="f-card-title">Module 2</div>
+                        <ul class="f-card-list">
+                            <li>Feature description A</li>
+                            <li>Feature description B</li>
+                            <li>Feature description C</li>
+                            <li>Feature description D</li>
+                        </ul>
+                    </div>
+
+                    <div class="f-card">
+                        <span class="f-card-icon">🔔</span>
+                        <div class="f-card-title">Module 3</div>
+                        <ul class="f-card-list">
+                            <li>Feature description A</li>
+                            <li>Feature description B</li>
+                            <li>Feature description C</li>
+                            <li>Feature description D</li>
+                        </ul>
+                    </div>
+
+                    <div class="f-card">
+                        <span class="f-card-icon">📊</span>
+                        <div class="f-card-title">Module 4</div>
+                        <ul class="f-card-list">
+                            <li>Feature description A</li>
+                            <li>Feature description B</li>
+                            <li>Feature description C</li>
+                            <li>Feature description D</li>
+                        </ul>
+                    </div>
+
+                    <div class="f-card">
+                        <span class="f-card-icon">⚙️</span>
+                        <div class="f-card-title">Module 5</div>
+                        <ul class="f-card-list">
+                            <li>Feature description A</li>
+                            <li>Feature description B</li>
+                            <li>Feature description C</li>
+                            <li>Feature description D</li>
+                        </ul>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- CONNECTOR 1 -->
+        <div class="connector">
+            <div class="conn-line"></div>
+            <div class="conn-badge right">HTTPS Request + JWT Token</div>
+            <div class="conn-line"></div>
+        </div>
+
+        <!-- ══════ LAYER 2: SECURITY ══════ -->
+        <div class="layer-block security">
+            <div class="layer-head" style="background:#1e293b;">
+                <span class="layer-head-title">Layer 2 — Security &amp; Authentication</span>
+                <span class="layer-head-badge">JWT + BCrypt + RBAC</span>
+            </div>
+            <div class="layer-body">
+                <div class="security-inner">
+                    <div>
+                        <div class="sec-group-title">Authentication Mechanisms</div>
+                        <div class="chips">
+                            <span class="chip">Token Generation</span>
+                            <span class="chip">Token Verification</span>
+                            <span class="chip">BCrypt Encryption</span>
+                            <span class="chip">Role-Based Access</span>
+                            <span class="chip">Stateless Sessions</span>
+                            <span class="chip">CORS Configuration</span>
+                            <span class="chip">Security Filter Chain</span>
+                        </div>
+                    </div>
+                    <div class="sec-divider"></div>
+                    <div>
+                        <div class="sec-group-title">Supported User Roles</div>
+                        <div class="chips">
+                            <span class="chip-outline">Role A</span>
+                            <span class="chip-outline">Role B</span>
+                            <span class="chip-outline">Role C</span>
+                        </div>
+                        <div class="sec-group-title" style="margin-top:12px;">Access Control Rules</div>
+                        <div class="chips">
+                            <span class="chip-outline">Register / Login</span>
+                            <span class="chip-outline">Protected Routes</span>
+                            <span class="chip-outline">Token Expiry</span>
+                            <span class="chip-outline">Unauthorized Handling</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CONNECTOR 2 -->
+        <div class="connector">
+            <div class="conn-line"></div>
+            <div class="conn-badge right">Validated Request → REST Controller</div>
+            <div class="conn-line"></div>
+        </div>
+
+        <!-- ══════ LAYER 3: BACKEND ══════ -->
+        <div class="layer-block">
+            <div class="layer-head">
+                <span class="layer-head-title">Layer 3 — Server (Backend)</span>
+                <span class="layer-head-badge">Spring Boot + Java</span>
+            </div>
+            <div class="layer-body">
+                <div class="backend-flow">
+
+                    <div class="b-card">
+                        <div class="b-card-title">Controller Layer</div>
+                        <ul class="b-card-list">
+                            <li>Auth Controller</li>
+                            <li>Controller A</li>
+                            <li>Controller B</li>
+                            <li>Controller C</li>
+                            <li>Controller D</li>
+                        </ul>
+                    </div>
+                    <div class="b-arrow">→</div>
+
+                    <div class="b-card">
+                        <div class="b-card-title">Service Layer</div>
+                        <ul class="b-card-list">
+                            <li>Auth Service</li>
+                            <li>Service A</li>
+                            <li>Service B</li>
+                            <li>Service C</li>
+                            <li>Service D</li>
+                        </ul>
+                    </div>
+                    <div class="b-arrow">→</div>
+
+                    <div class="b-card">
+                        <div class="b-card-title">Repository Layer</div>
+                        <ul class="b-card-list">
+                            <li>UserRepo (JPA)</li>
+                            <li>Repo A (JPA)</li>
+                            <li>Repo B (JPA)</li>
+                            <li>Repo C (JPA)</li>
+                            <li>Repo D (JPA)</li>
+                        </ul>
+                    </div>
+                    <div class="b-arrow">→</div>
+
+                    <div class="b-card">
+                        <div class="b-card-title">Entity Layer</div>
+                        <ul class="b-card-list">
+                            <li>User Entity</li>
+                            <li>Entity A</li>
+                            <li>Entity B</li>
+                            <li>Entity C</li>
+                            <li>Entity D</li>
+                        </ul>
+                    </div>
+                    <div class="b-arrow">→</div>
+
+                    <div class="b-card">
+                        <div class="b-card-title">REST API Endpoints</div>
+                        <ul class="b-card-list">
+                            <li>POST /api/auth/login</li>
+                            <li>POST /api/endpoint-a</li>
+                            <li>GET  /api/endpoint-b</li>
+                            <li>PATCH /api/endpoint-c</li>
+                            <li>GET  /api/endpoint-d</li>
+                        </ul>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- CONNECTOR 3 -->
+        <div class="connector">
+            <div class="conn-line"></div>
+            <div class="conn-badge right">SQL Query via JPA / Hibernate ORM</div>
+            <div class="conn-line"></div>
+        </div>
+
+        <!-- ══════ LAYER 4: DATABASE ══════ -->
+        <div class="layer-block database">
+            <div class="layer-head">
+                <span class="layer-head-title">Layer 4 — Database</span>
+                <span class="layer-head-badge">PostgreSQL + HikariCP</span>
+            </div>
+            <div class="layer-body">
+                <div class="db-grid">
+
+                    <div class="db-card">
+                        <div class="db-head">🗄 Table A</div>
+                        <div class="db-body">
+                            <div class="db-row"><span class="db-badge pk">PK</span> id</div>
+                            <div class="db-row"><span class="db-badge nd">—</span> name</div>
+                            <div class="db-row"><span class="db-badge nd">—</span> email</div>
+                            <div class="db-row"><span class="db-badge nd">—</span> role</div>
+                            <div class="db-row"><span class="db-badge nd">—</span> created_at</div>
+                        </div>
+                    </div>
+
+                    <div class="db-card">
+                        <div class="db-head">🗄 Table B</div>
+                        <div class="db-body">
+                            <div class="db-row"><span class="db-badge pk">PK</span> id</div>
+                            <div class="db-row"><span class="db-badge fk">FK</span> table_a_id</div>
+                            <div class="db-row"><span class="db-badge nd">—</span> field_one</div>
+                            <div class="db-row"><span class="db-badge nd">—</span> field_two</div>
+                            <div class="db-row"><span class="db-badge nd">—</span> field_three</div>
+                        </div>
+                    </div>
+
+                    <div class="db-card">
+                        <div class="db-head">🗄 Table C</div>
+                        <div class="db-body">
+                            <div class="db-row"><span class="db-badge pk">PK</span> id</div>
+                            <div class="db-row"><span class="db-badge fk">FK</span> table_a_id</div>
+                            <div class="db-row"><span class="db-badge nd">—</span> field_one</div>
+                            <div class="db-row"><span class="db-badge nd">—</span> field_two</div>
+                            <div class="db-row"><span class="db-badge nd">—</span> field_three</div>
+                        </div>
+                    </div>
+
+                    <div class="db-card">
+                        <div class="db-head">🗄 Table D</div>
+                        <div class="db-body">
+                            <div class="db-row"><span class="db-badge pk">PK</span> id</div>
+                            <div class="db-row"><span class="db-badge fk">FK</span> table_b_id</div>
+                            <div class="db-row"><span class="db-badge nd">—</span> field_one</div>
+                            <div class="db-row"><span class="db-badge nd">—</span> status</div>
+                            <div class="db-row"><span class="db-badge nd">—</span> updated_at</div>
+                        </div>
+                    </div>
+
+                    <div class="db-card">
+                        <div class="db-head">🗄 Table E</div>
+                        <div class="db-body">
+                            <div class="db-row"><span class="db-badge pk">PK</span> id</div>
+                            <div class="db-row"><span class="db-badge nd">—</span> field_one</div>
+                            <div class="db-row"><span class="db-badge nd">—</span> field_two</div>
+                            <div class="db-row"><span class="db-badge nd">—</span> field_three</div>
+                            <div class="db-row"><span class="db-badge nd">—</span> max_limit</div>
+                        </div>
+                    </div>
+
+                    <div class="db-card">
+                        <div class="db-head">🗄 Table F</div>
+                        <div class="db-body">
+                            <div class="db-row"><span class="db-badge pk">PK</span> id</div>
+                            <div class="db-row"><span class="db-badge fk">FK</span> table_b_id</div>
+                            <div class="db-row"><span class="db-badge fk">FK</span> table_e_id</div>
+                            <div class="db-row"><span class="db-badge nd">—</span> status</div>
+                            <div class="db-row"><span class="db-badge nd">—</span> resolved_at</div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- FOOTER -->
+    <div class="page-footer">
+        <div class="legend">
+            <div class="leg"><div class="leg-pk"></div> Primary Key (PK)</div>
+            <div class="leg"><div class="leg-fk"></div> Foreign Key (FK)</div>
+            <div class="leg"><div class="leg-nd"></div> Normal Field</div>
+        </div>
+        <div class="footer-right">System Architecture Diagram &nbsp;·&nbsp; Full-Stack Web Application</div>
+    </div>
+
+</body>
+</html>

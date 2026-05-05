@@ -1,0 +1,78 @@
+13. APPENDIX
+
+The appendix section contains supporting materials such as SQL scripts, sample outputs, and screenshots that validate the implementation of the Smart Hostel Service System. These elements provide additional proof of the working application and database operations.
+
+---------------------------------------------------------------------------
+
+A. SQL SCRIPTS
+
+This section includes the complete SQL scripts used to create and manage the database for the Smart Hostel Service System. It contains table creation queries, constraints, and sample queries for all core entities.
+
+Scripts
+
+-- Fetch all service requests with student details
+SELECT u.name, s.roll_number, s.room_number, s.block,
+       cc.name AS category, sr.title,
+       sr.staff_status, sr.warden_status
+FROM SERVICE_REQUESTS sr
+JOIN STUDENTS s ON sr.student_id = s.id
+JOIN USERS u ON s.user_id = u.id
+JOIN COMPLAINT_CATEGORIES cc ON sr.category_id = cc.id;
+
+-- Fetch pending complaints for a specific block
+SELECT u.name, s.roll_number, s.room_number,
+       sr.title, sr.staff_status
+FROM SERVICE_REQUESTS sr
+JOIN STUDENTS s ON sr.student_id = s.id
+JOIN USERS u ON s.user_id = u.id
+WHERE s.block = 'A'
+AND sr.staff_status = 'PENDING';
+
+-- Top students based on number of complaints submitted
+SELECT u.name, s.roll_number,
+       COUNT(sr.id) AS total_complaints
+FROM SERVICE_REQUESTS sr
+JOIN STUDENTS s ON sr.student_id = s.id
+JOIN USERS u ON s.user_id = u.id
+GROUP BY u.name, s.roll_number
+ORDER BY total_complaints DESC LIMIT 5;
+
+-- Fetch all resolved complaints with staff details
+SELECT u.name AS student_name, s.room_number,
+       ms_user.name AS staff_name,
+       cc.name AS category, sr.title,
+       sr.staff_remarks, sr.resolved_at
+FROM SERVICE_REQUESTS sr
+JOIN STUDENTS s ON sr.student_id = s.id
+JOIN USERS u ON s.user_id = u.id
+JOIN MAINTENANCE_STAFF ms ON sr.assigned_staff_id = ms.id
+JOIN USERS ms_user ON ms.user_id = ms_user.id
+JOIN COMPLAINT_CATEGORIES cc ON sr.category_id = cc.id
+WHERE sr.warden_status = 'RESOLVED';
+
+-- Block-wise complaint count summary
+SELECT s.block,
+       COUNT(sr.id) AS total_complaints,
+       SUM(CASE WHEN sr.warden_status = 'RESOLVED'
+           THEN 1 ELSE 0 END) AS resolved,
+       SUM(CASE WHEN sr.staff_status = 'PENDING'
+           THEN 1 ELSE 0 END) AS pending
+FROM SERVICE_REQUESTS sr
+JOIN STUDENTS s ON sr.student_id = s.id
+GROUP BY s.block
+ORDER BY total_complaints DESC;
+
+-- Maintenance staff performance summary
+SELECT u.name AS staff_name,
+       ms.specialization,
+       COUNT(sr.id) AS total_assigned,
+       SUM(CASE WHEN sr.staff_status = 'RESOLVED'
+           THEN 1 ELSE 0 END) AS total_resolved
+FROM MAINTENANCE_STAFF ms
+JOIN USERS u ON ms.user_id = u.id
+LEFT JOIN SERVICE_REQUESTS sr ON ms.id = sr.assigned_staff_id
+GROUP BY u.name, ms.specialization
+ORDER BY total_resolved DESC;
+
+---------------------------------------------------------------------------
+END OF DOCUMENT

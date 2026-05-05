@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Architecture Overview - Smart Hostel Service System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Times New Roman', Times, serif;
+        }
+
+        body {
+            background: white;
+            color: black;
+            padding: 40px;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .subtitle {
+            text-align: center;
+            font-size: 14px;
+            margin-bottom: 40px;
+            font-style: italic;
+        }
+
+        /* ── DIAGRAM WRAPPER ── */
+        .diagram {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0;
+        }
+
+        /* ── GENERIC BOX ── */
+        .box {
+            border: 2px solid black;
+            border-radius: 4px;
+            padding: 10px 20px;
+            text-align: center;
+            background: white;
+            font-size: 13px;
+            font-weight: bold;
+            min-width: 180px;
+        }
+
+        .box .sub {
+            font-size: 11px;
+            font-weight: normal;
+            margin-top: 3px;
+        }
+
+        /* ── ARROW ── */
+        .arrow {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0;
+        }
+
+        .arrow-line {
+            width: 2px;
+            height: 30px;
+            background: black;
+        }
+
+        .arrow-head {
+            width: 0;
+            height: 0;
+            border-left: 7px solid transparent;
+            border-right: 7px solid transparent;
+            border-top: 10px solid black;
+        }
+
+        .arrow-label {
+            font-size: 11px;
+            font-style: italic;
+            margin: 2px 0;
+            color: black;
+        }
+
+        /* ── DOUBLE ARROW (up & down) ── */
+        .double-arrow {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .arrow-head-up {
+            width: 0;
+            height: 0;
+            border-left: 7px solid transparent;
+            border-right: 7px solid transparent;
+            border-bottom: 10px solid black;
+        }
+
+        /* ── LAYER ROW ── */
+        .layer-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            width: 100%;
+        }
+
+        /* ── SECTION LABEL ── */
+        .section-label {
+            writing-mode: vertical-rl;
+            transform: rotate(180deg);
+            font-size: 11px;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border: 1px solid black;
+            padding: 8px 4px;
+            min-height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #f0f0f0;
+        }
+
+        /* ── BACKEND LAYERS BOX ── */
+        .backend-block {
+            border: 2px solid black;
+            border-radius: 4px;
+            padding: 16px 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0;
+            min-width: 300px;
+        }
+
+        .backend-title {
+            font-size: 13px;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 12px;
+            border-bottom: 1px solid black;
+            width: 100%;
+            text-align: center;
+            padding-bottom: 6px;
+        }
+
+        .layer-box {
+            border: 1px solid black;
+            border-radius: 3px;
+            padding: 8px 30px;
+            font-size: 12px;
+            font-weight: bold;
+            width: 100%;
+            text-align: center;
+            background: white;
+        }
+
+        .layer-box .layer-sub {
+            font-size: 10px;
+            font-weight: normal;
+            margin-top: 2px;
+        }
+
+        .layer-divider {
+            width: 2px;
+            height: 12px;
+            background: black;
+        }
+
+        /* ── DB BLOCK ── */
+        .db-box {
+            border: 2px solid black;
+            border-radius: 4px;
+            padding: 10px 20px;
+            text-align: center;
+            font-size: 13px;
+            font-weight: bold;
+            min-width: 260px;
+        }
+
+        .db-tables {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            justify-content: center;
+            margin-top: 8px;
+        }
+
+        .db-table-tag {
+            border: 1px solid black;
+            border-radius: 3px;
+            padding: 3px 8px;
+            font-size: 10px;
+            font-weight: normal;
+        }
+
+        /* ── SECURITY BADGE ── */
+        .security-row {
+            display: flex;
+            gap: 16px;
+            justify-content: center;
+            margin-top: 6px;
+        }
+
+        .badge {
+            border: 1px dashed black;
+            border-radius: 3px;
+            padding: 4px 10px;
+            font-size: 11px;
+        }
+
+        /* ── PRINT ── */
+        @media print {
+            body { padding: 20px; }
+            * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Architecture Overview</h1>
+    <p class="subtitle">Smart Hostel Service System — Client–Server Full-Stack Architecture</p>
+
+    <div class="diagram">
+
+        <!-- CLIENT LAYER -->
+        <div class="box">
+            React + Vite (Frontend)
+            <div class="sub">Student &nbsp;|&nbsp; Maintenance Staff &nbsp;|&nbsp; Warden</div>
+        </div>
+
+        <!-- Arrow down -->
+        <div class="arrow">
+            <div class="arrow-line"></div>
+            <div class="arrow-label">HTTP Request + JWT Token</div>
+            <div class="arrow-line" style="height:10px;"></div>
+            <div class="arrow-head"></div>
+        </div>
+
+        <!-- SECURITY FILTER -->
+        <div class="box" style="border-style: dashed;">
+            Security Filter Chain
+            <div class="sub">JWT Validation &nbsp;|&nbsp; Role-Based Access Control</div>
+        </div>
+
+        <div class="security-row">
+            <div class="badge">BCrypt Password Encryption</div>
+            <div class="badge">Stateless Session (JWT)</div>
+            <div class="badge">CORS Configuration</div>
+        </div>
+
+        <!-- Arrow down -->
+        <div class="arrow" style="margin-top:10px;">
+            <div class="arrow-line"></div>
+            <div class="arrow-label">Validated Request</div>
+            <div class="arrow-line" style="height:10px;"></div>
+            <div class="arrow-head"></div>
+        </div>
+
+        <!-- SPRING BOOT BACKEND LAYERS -->
+        <div class="backend-block">
+            <div class="backend-title">Spring Boot Backend</div>
+
+            <div class="layer-box">
+                Controller Layer
+                <div class="layer-sub">AuthController &nbsp;|&nbsp; ServiceRequestController &nbsp;|&nbsp; WardenController</div>
+            </div>
+            <div class="layer-divider"></div>
+
+            <div class="layer-box">
+                Service Layer
+                <div class="layer-sub">AuthService &nbsp;|&nbsp; ServiceRequestService &nbsp;|&nbsp; ReportService</div>
+            </div>
+            <div class="layer-divider"></div>
+
+            <div class="layer-box">
+                Repository Layer (Spring Data JPA)
+                <div class="layer-sub">UserRepo &nbsp;|&nbsp; StudentRepo &nbsp;|&nbsp; ServiceRequestRepo &nbsp;|&nbsp; WardenRepo</div>
+            </div>
+            <div class="layer-divider"></div>
+
+            <div class="layer-box">
+                Entity Layer (Hibernate ORM)
+                <div class="layer-sub">User &nbsp;|&nbsp; Student &nbsp;|&nbsp; MaintenanceStaff &nbsp;|&nbsp; Warden &nbsp;|&nbsp; ServiceRequest</div>
+            </div>
+        </div>
+
+        <!-- Double Arrow -->
+        <div class="double-arrow">
+            <div class="arrow-head-up"></div>
+            <div class="arrow-line" style="height:10px;"></div>
+            <div class="arrow-label">JPA / Hibernate ORM</div>
+            <div class="arrow-line" style="height:10px;"></div>
+            <div class="arrow-head"></div>
+        </div>
+
+        <!-- DATABASE -->
+        <div class="db-box">
+            PostgreSQL Database
+            <div class="db-tables">
+                <span class="db-table-tag">USERS</span>
+                <span class="db-table-tag">STUDENTS</span>
+                <span class="db-table-tag">MAINTENANCE_STAFF</span>
+                <span class="db-table-tag">WARDEN</span>
+                <span class="db-table-tag">COMPLAINT_CATEGORIES</span>
+                <span class="db-table-tag">SERVICE_REQUESTS</span>
+            </div>
+        </div>
+
+        <!-- Double Arrow back up -->
+        <div class="double-arrow" style="transform: scaleY(-1); margin: 0;">
+            <div class="arrow-head-up"></div>
+            <div class="arrow-line" style="height:10px;"></div>
+            <div class="arrow-line" style="height:10px;"></div>
+            <div class="arrow-head"></div>
+        </div>
+
+        <!-- REST API label -->
+        <div style="font-size:11px; font-style:italic; margin: 4px 0;">
+            ← JSON Response via REST API &nbsp;|&nbsp; HTTP Request →
+        </div>
+
+    </div>
+
+</body>
+</html>

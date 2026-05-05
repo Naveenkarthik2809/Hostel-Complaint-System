@@ -1,0 +1,76 @@
+7. QUERY OPTIMIZATION & PERFORMANCE
+
+Query optimization and performance tuning are important in the Smart Hostel Service System because the platform handles multiple operations such as complaint submission, maintenance staff assignment, warden resolution, status filtering, and report generation. As the amount of data grows, inefficient queries can slow down response time and affect the user experience. PostgreSQL provides several features such as indexing, query planning, and performance analysis tools to improve execution speed and reduce database load. By applying proper indexing strategies, tuning queries, and analyzing execution plans, the Smart Hostel Service System database can deliver faster and more efficient results.
+
+---------------------------------------------------------------------------
+
+7.1 INDEXING STRATEGIES
+
+Indexing is used to improve the speed of data retrieval by creating efficient access paths for frequently queried columns. In the Smart Hostel Service System, indexes are especially useful on foreign keys and commonly searched attributes such as user_id, student_id, staff_status, warden_status, and category_id. For example, complaint history lookups by student, maintenance staff filtering by status, and warden resolution queries can all benefit from indexing. Proper indexing reduces full table scans and makes query execution much faster, especially when the database grows large. However, indexes should be used carefully because too many indexes can slightly slow down insert, update, and delete operations.
+
+7.1.2 SAMPLE INDEX QUERIES
+
+CREATE INDEX idx_users_email
+    ON USERS(email);
+
+CREATE INDEX idx_students_user_id
+    ON STUDENTS(user_id);
+
+CREATE INDEX idx_students_block
+    ON STUDENTS(block);
+
+CREATE INDEX idx_maintenance_staff_user_id
+    ON MAINTENANCE_STAFF(user_id);
+
+CREATE INDEX idx_warden_user_id
+    ON WARDEN(user_id);
+
+CREATE INDEX idx_service_requests_student_id
+    ON SERVICE_REQUESTS(student_id);
+
+CREATE INDEX idx_service_requests_category_id
+    ON SERVICE_REQUESTS(category_id);
+
+CREATE INDEX idx_service_requests_staff_status
+    ON SERVICE_REQUESTS(staff_status);
+
+CREATE INDEX idx_service_requests_warden_status
+    ON SERVICE_REQUESTS(warden_status);
+
+CREATE INDEX idx_service_requests_submitted_at
+    ON SERVICE_REQUESTS(submitted_at);
+
+---------------------------------------------------------------------------
+
+7.2 PERFORMANCE TUNING
+
+Performance tuning involves improving query efficiency, reducing unnecessary data retrieval, and optimizing schema usage to ensure the database performs well under increasing load. In the Smart Hostel Service System, performance can be improved by selecting only required columns instead of using SELECT *, avoiding unnecessary joins, using proper filtering with indexed columns, and writing optimized SQL for dashboards and reports. Query performance can also be enhanced by normalizing tables properly, keeping transaction blocks small for faster execution, and using status-based filtering on indexed columns. Regular monitoring of slow queries and reviewing schema design also help maintain consistent performance as the platform scales.
+
+7.2.1 EXAMPLE OF BETTER QUERY PRACTICE
+
+-- Unoptimized Query
+SELECT * FROM SERVICE_REQUESTS
+WHERE staff_status = 'PENDING';
+
+-- Optimized Query
+SELECT id, student_id, title, description, submitted_at
+FROM SERVICE_REQUESTS
+WHERE staff_status = 'PENDING';
+
+---------------------------------------------------------------------------
+
+7.3 EXPLAIN ANALYZE USAGE
+
+EXPLAIN ANALYZE is a PostgreSQL command used to display the execution plan of a query along with actual runtime statistics. It helps developers understand how PostgreSQL processes a query, whether it uses indexes, performs sequential scans, or applies joins efficiently. In the Smart Hostel Service System, this is useful for checking expensive queries such as complaint history retrieval, maintenance staff resolution summaries, warden approval reports, and block-wise complaint analysis. By studying the output of EXPLAIN ANALYZE, inefficient queries can be identified and optimized through indexing or query rewriting. This makes it an essential tool for maintaining database performance.
+
+7.3.1 EXAMPLE QUERY
+
+EXPLAIN ANALYZE
+SELECT sr.id, u.name, sr.title, sr.warden_status
+FROM SERVICE_REQUESTS sr
+JOIN STUDENTS s ON sr.student_id = s.id
+JOIN USERS u ON s.user_id = u.id
+WHERE sr.staff_status = 'RESOLVED';
+
+---------------------------------------------------------------------------
+END OF DOCUMENT

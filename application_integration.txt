@@ -1,0 +1,560 @@
+10. APPLICATION INTEGRATION
+
+This section explains how the Smart Hostel Service System integrates the frontend, backend, and PostgreSQL database into a complete full-stack application. The React frontend communicates with the Spring Boot backend through REST APIs, while the backend processes requests, applies business logic, and interacts with the PostgreSQL database through JPA repositories. This integration enables smooth execution of hostel service features such as user authentication, complaint submission, maintenance staff assignment, warden resolution decisions, and service history tracking.
+
+---------------------------------------------------------------------------
+
+10.1 BACKEND INTEGRATION (SPRING BOOT / API)
+
+In the Smart Hostel Service System, the backend is developed using Spring Boot. It exposes RESTful API endpoints for handling authentication, complaint submission operations, maintenance staff status updates, and warden resolution decisions. The backend receives requests from the frontend, validates the JWT token through the security filter, executes business logic in the service layer, and performs database operations using Spring Data JPA repositories connected to PostgreSQL.
+
+10.1.2 BACKEND SAMPLE CODE
+
+entity/User.java
+
+@Entity
+@Table(name = "users")
+@Data
+public class User {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false)
+    private String name;
+
+    @Column(unique = true, nullable = false)
+    private String email;
+
+    @Column(nullable = false)
+    private String password;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private Role role;
+
+    public enum Role {
+        STUDENT, MAINTENANCE, WARDEN
+    }
+}
+
+entity/ServiceRequest.java
+
+@Entity
+@Table(name = "service_requests")
+@Data
+public class ServiceRequest {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "student_id", nullable = false)
+    private Student student;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "category_id", nullable = false)
+    private ComplaintCategory category;
+
+    @Column(nullable = false)
+    private String title;
+
+    @Column(nullable = false)
+    private String description;
+
+    @Enumerated(EnumType.STRING)
+    private Status staffStatus = Status.PENDING;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "assigned_staff_id")
+    private MaintenanceStaff assignedStaff;
+
+    private String staffRemarks;
+    private LocalDateTime staffReviewedAt;
+
+    @Enumerated(EnumType.STRING)
+    private Status wardenStatus = Status.PENDING;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "reviewed_by_warden_id")
+    private Warden reviewedByWarden;
+
+    private String wardenRemarks;
+    private LocalDateTime wardenReviewedAt;
+
+    @Column(nullable = false, updatable = false)
+    private LocalDateTime submittedAt = LocalDateTime.now();
+
+    private LocalDateTime resolvedAt;
+
+    public enum Status {
+        PENDING, IN_PROGRESS, RESOLVED, REJECTED
+    }
+}
+
+controller/AuthController.java
+
+@RestController
+@RequestMapping("/api/auth")
+@RequiredArgsConstructor
+public class AuthController {
+
+    private final AuthService authService;
+
+    @PostMapping("/register")
+    public ResponseEntity<AuthResponse> register(
+            @Valid @RequestBody RegisterRequest request) {
+        return ResponseEntity.ok(authService.register(request));
+    }
+
+    @PostMapping("/login")
+    public ResponseEntity<AuthResponse> login(
+            @Valid @RequestBody LoginRequest request) {
+        return ResponseEntity.ok(authService.login(request));
+    }
+}
+
+controller/ServiceRequestController.java
+
+@RestController
+@RequestMapping("/api/complaints")
+@RequiredArgsConstructor
+public class ServiceRequestController {
+
+    private final ServiceRequestService requestService;
+
+    @PostMapping("/submit")
+    public ResponseEntity<RequestResponse> submitComplaint(
+            @Valid @RequestBody ComplaintRequest request,
+            Authentication auth) {
+        return ResponseEntity.ok(
+            requestService.submitComplaint(auth.getName(), request));
+    }
+
+    @GetMapping("/my")
+    public ResponseEntity<List<RequestResponse>> getMyComplaints(
+            Authentication auth) {
+        return ResponseEntity.ok(
+            requestService.getMyComplaints(auth.getName()));
+    }
+
+    @PatchMapping("/staff/{id}/status")
+    public ResponseEntity<RequestResponse> updateStaffStatus(
+            @PathVariable Long id,
+            @RequestBody StatusUpdateRequest request,
+            Authentication auth) {
+        return ResponseEntity.ok(
+            requestService.updateStaffStatus(
+                id, auth.getName(), request));
+    }
+
+    @PatchMapping("/warden/{id}/status")
+    public ResponseEntity<RequestResponse> updateWardenStatus(
+            @PathVariable Long id,
+            @RequestBody StatusUpdateRequest request,
+            Authentication auth) {
+        return ResponseEntity.ok(
+            requestService.updateWardenStatus(
+                id, auth.getName(), request));
+    }
+}
+
+service/ServiceRequestService.java
+
+@Service
+@RequiredArgsConstructor
+public class ServiceRequestService {
+
+    private final ServiceRequestRepository requestRepo;
+    private final StudentRepository studentRepository;
+    private final MaintenanceStaffRepository staffRepository;
+    private final WardenRepository wardenRepository;
+    private final ComplaintCategoryRepository categoryRepository;
+
+    public RequestResponse submitComplaint(
+            String email, ComplaintRequest request) {
+        Student student = studentRepository
+            .findByUser_Email(email)
+            .orElseThrow(() ->
+                new RuntimeException("Student not found"));
+        ComplaintCategory category = categoryRepository
+            .findByName(request.getCategory())
+            .orElseThrow(() ->
+                new RuntimeException("Invalid category"));
+        ServiceRequest complaint = new ServiceRequest();
+        complaint.setStudent(student);
+        complaint.setCategory(category);
+        complaint.setTitle(request.getTitle());
+        complaint.setDescription(request.getDescription());
+        return toResponse(requestRepo.save(complaint));
+    }
+
+    public RequestResponse updateStaffStatus(
+            Long id, String email,
+            StatusUpdateRequest request) {
+        ServiceRequest complaint = requestRepo.findById(id)
+            .orElseThrow(() ->
+                new RuntimeException("Request not found"));
+        MaintenanceStaff staff = staffRepository
+            .findByUser_Email(email)
+            .orElseThrow(() ->
+                new RuntimeException("Staff not found"));
+        complaint.setStaffStatus(
+            Status.valueOf(request.getStatus()));
+        complaint.setAssignedStaff(staff);
+        complaint.setStaffRemarks(request.getRemarks());
+        complaint.setStaffReviewedAt(LocalDateTime.now());
+        return toResponse(requestRepo.save(complaint));
+    }
+}
+
+security/JwtUtil.java
+
+@Component
+public class JwtUtil {
+
+    @Value("${jwt.secret}")
+    private String secret;
+
+    @Value("${jwt.expiration}")
+    private long expiration;
+
+    public String generateToken(String email, String role) {
+        return Jwts.builder()
+            .setSubject(email)
+            .claim("role", role)
+            .setIssuedAt(new Date())
+            .setExpiration(new Date(
+                System.currentTimeMillis() + expiration))
+            .signWith(getKey(), SignatureAlgorithm.HS256)
+            .compact();
+    }
+
+    public String extractEmail(String token) {
+        return getClaims(token).getSubject();
+    }
+
+    public boolean isTokenValid(String token) {
+        try { getClaims(token); return true; }
+        catch (JwtException e) { return false; }
+    }
+
+    private Key getKey() {
+        return Keys.hmacShaKeyFor(secret.getBytes());
+    }
+
+    private Claims getClaims(String token) {
+        return Jwts.parserBuilder()
+            .setSigningKey(getKey()).build()
+            .parseClaimsJws(token).getBody();
+    }
+}
+
+---------------------------------------------------------------------------
+
+10.2 FRONTEND INTERACTION
+
+The frontend of the Smart Hostel Service System is built using React.js and plain CSS. It interacts with the backend APIs using HTTP fetch requests to authenticate users, submit complaints, retrieve service history, and update resolution statuses. This integration ensures that students, maintenance staff, and wardens can perform all hostel service management operations through a dynamic, responsive, and role-based user interface.
+
+10.2.2 SAMPLE CODES
+
+src/api.js
+
+const BASE_URL = 'http://localhost:8080/api';
+
+export const api = async (endpoint, options = {}) => {
+  const token = localStorage.getItem('token');
+  const res = await fetch(`${BASE_URL}${endpoint}`, {
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token && {
+        Authorization: `Bearer ${token}`
+      }),
+    },
+    ...options,
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Error');
+  return data;
+};
+
+pages/Login.jsx
+
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { api } from '../api';
+import '../styles/Login.css';
+
+function Login() {
+  const [email, setEmail]       = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError]       = useState('');
+  const navigate = useNavigate();
+
+  const handleLogin = async (e) => {
+    e.preventDefault();
+    setError('');
+    try {
+      const data = await api('/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ email, password }),
+      });
+      localStorage.setItem('token',  data.token);
+      localStorage.setItem('role',   data.role);
+      localStorage.setItem('name',   data.name);
+      localStorage.setItem('userId', data.userId);
+
+      if (data.role === 'STUDENT')
+        navigate('/student-dashboard');
+      else if (data.role === 'MAINTENANCE')
+        navigate('/staff-dashboard');
+      else if (data.role === 'WARDEN')
+        navigate('/warden-dashboard');
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  return (
+    <div className="login-container">
+      <div className="login-card">
+        <h1>Welcome</h1>
+        <p className="login-subtitle">
+          Smart Hostel Service System
+        </p>
+        <form onSubmit={handleLogin} className="login-form">
+          <div className="form-group">
+            <label>Email</label>
+            <input type="email" value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="Enter your email" required/>
+          </div>
+          <div className="form-group">
+            <label>Password</label>
+            <input type="password" value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Enter your password" required/>
+          </div>
+          {error && <p style={{color:'red'}}>{error}</p>}
+          <button type="submit" className="login-btn">
+            Login
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}
+export default Login;
+
+pages/SubmitComplaint.jsx
+
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { api } from '../api';
+import '../styles/SubmitComplaint.css';
+
+function SubmitComplaint() {
+  const navigate = useNavigate();
+  const [formData, setFormData] = useState({
+    title: '', description: '',
+    category: 'Electrical Issues',
+  });
+  const [error, setError] = useState('');
+
+  const handleChange = (e) =>
+    setFormData({ ...formData, [e.target.name]: e.target.value });
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError('');
+    try {
+      await api('/complaints/submit', {
+        method: 'POST',
+        body: JSON.stringify(formData),
+      });
+      alert('Complaint submitted successfully!');
+      navigate('/student-dashboard');
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  return (
+    <div className="submit-complaint-container">
+      <div className="submit-complaint-card">
+        <h1>Submit Complaint</h1>
+        <form onSubmit={handleSubmit} className="complaint-form">
+          <div className="form-group">
+            <label>Category *</label>
+            <select name="category"
+              value={formData.category}
+              onChange={handleChange}>
+              <option>Electrical Issues</option>
+              <option>Plumbing Problems</option>
+              <option>Internet / WiFi</option>
+              <option>Room Cleaning</option>
+              <option>Furniture Repair</option>
+              <option>Other</option>
+            </select>
+          </div>
+          <div className="form-group">
+            <label>Title *</label>
+            <input type="text" name="title"
+              value={formData.title}
+              onChange={handleChange}
+              placeholder="Brief description of the issue" required/>
+          </div>
+          <div className="form-group">
+            <label>Description *</label>
+            <textarea name="description"
+              value={formData.description}
+              onChange={handleChange} rows="4" required/>
+          </div>
+          {error && <p style={{color:'red'}}>{error}</p>}
+          <div className="form-actions">
+            <button type="button" className="cancel-btn"
+              onClick={() => navigate('/student-dashboard')}>
+              Cancel
+            </button>
+            <button type="submit" className="submit-btn">
+              Submit Complaint
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+export default SubmitComplaint;
+
+pages/StaffDashboard.jsx
+
+import { useState, useEffect } from 'react';
+import { api } from '../api';
+import '../styles/StaffDashboard.css';
+
+function StaffDashboard() {
+  const [requests, setRequests] = useState([]);
+  const [filter, setFilter] = useState('All');
+
+  useEffect(() => {
+    api('/complaints/staff/all')
+      .then(setRequests)
+      .catch(console.error);
+  }, []);
+
+  const handleAction = async (id, status) => {
+    try {
+      const updated = await api(
+        `/complaints/staff/${id}/status`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status }),
+      });
+      setRequests(prev =>
+        prev.map(r => r.id === id ? updated : r));
+    } catch (err) {
+      alert(err.message);
+    }
+  };
+
+  const filtered = filter === 'All'
+    ? requests
+    : requests.filter(
+        r => r.staffStatus === filter.toUpperCase());
+
+  return (
+    <div className="staff-dashboard-container">
+      <h1>Maintenance Staff Dashboard</h1>
+      <div className="filter-buttons">
+        {['All','Pending','In Progress','Resolved'].map(f => (
+          <button key={f}
+            className={filter===f ? 'active' : ''}
+            onClick={() => setFilter(f)}>{f}
+          </button>
+        ))}
+      </div>
+      <table className="requests-table">
+        <thead>
+          <tr>
+            <th>Student</th><th>Room</th>
+            <th>Category</th><th>Title</th>
+            <th>Status</th><th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {filtered.map(r => (
+            <tr key={r.id}>
+              <td>{r.studentName}</td>
+              <td>{r.roomNumber}</td>
+              <td>{r.category}</td>
+              <td>{r.title}</td>
+              <td>{r.staffStatus}</td>
+              <td>
+                {r.staffStatus === 'PENDING' && (<>
+                  <button className="progress-btn"
+                    onClick={() =>
+                      handleAction(r.id,'IN_PROGRESS')}>
+                    Start
+                  </button>
+                  <button className="resolve-btn"
+                    onClick={() =>
+                      handleAction(r.id,'RESOLVED')}>
+                    Resolve
+                  </button>
+                </>)}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+export default StaffDashboard;
+
+---------------------------------------------------------------------------
+
+10.3 DATABASE CONNECTIVITY
+
+Database connectivity in the Smart Hostel Service System is established between the Spring Boot backend and PostgreSQL using Spring Data JPA with Hibernate as the ORM provider. The backend uses HikariCP connection pooling to manage database connections and execute queries through JPA repositories. This ensures efficient data handling for operations like managing users, students, maintenance staff, warden profiles, complaint categories, and service requests, enabling smooth communication between the application and the database.
+
+application.properties
+
+spring.datasource.url=
+  jdbc:postgresql://localhost:5432/hostel_service
+spring.datasource.username=postgres
+spring.datasource.password=
+
+spring.jpa.hibernate.ddl-auto=update
+spring.jpa.show-sql=true
+spring.jpa.properties.hibernate.dialect=
+  org.hibernate.dialect.PostgreSQLDialect
+
+jwt.secret=hostel_service_secret_key_256_bits
+jwt.expiration=86400000
+server.port=8080
+
+repository/ServiceRequestRepository.java
+
+public interface ServiceRequestRepository
+    extends JpaRepository<ServiceRequest, Long> {
+
+  List<ServiceRequest>
+    findByStudentOrderBySubmittedAtDesc(Student student);
+
+  List<ServiceRequest>
+    findAllByOrderBySubmittedAtDesc();
+
+  List<ServiceRequest>
+    findByStaffStatusOrderBySubmittedAtDesc(Status status);
+
+  List<ServiceRequest>
+    findByAssignedStaffOrderBySubmittedAtDesc(
+        MaintenanceStaff staff);
+
+  List<ServiceRequest>
+    findByWardenStatusOrderBySubmittedAtDesc(Status status);
+}
+
+---------------------------------------------------------------------------
+END OF DOCUMENT

@@ -1,0 +1,251 @@
+6. IMPLEMENTATION AND TESTING
+
+The SQL implementation of the Smart Hostel Service System defines how the PostgreSQL database is created, populated, and queried to support the main operations of the platform. It includes table creation, data insertion, relational joins, subqueries, Common Table Expressions (CTEs), and window functions. These SQL operations help manage users, students, maintenance staff, warden, complaint categories, and service requests in a structured and efficient way.
+
+---------------------------------------------------------------------------
+
+6.1 TABLE CREATION QUERIES
+
+The table creation queries define the structure of the database by creating the main tables required for the Smart Hostel Service System. Each table is designed with appropriate data types, primary keys, foreign keys, and constraints to maintain consistency and integrity. These queries form the foundation of the database and ensure that all entities such as users, students, maintenance staff, warden, complaint categories, and service requests are properly organized.
+
+CREATE TABLE USERS (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    email VARCHAR(150) UNIQUE NOT NULL,
+    password VARCHAR(255) NOT NULL,
+    role VARCHAR(20) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE STUDENTS (
+    id SERIAL PRIMARY KEY,
+    user_id INT UNIQUE REFERENCES USERS(id) ON DELETE CASCADE,
+    roll_number VARCHAR(20) UNIQUE NOT NULL,
+    room_number VARCHAR(10) NOT NULL,
+    block VARCHAR(10) NOT NULL,
+    department VARCHAR(100) NOT NULL,
+    year INT NOT NULL
+);
+
+CREATE TABLE MAINTENANCE_STAFF (
+    id SERIAL PRIMARY KEY,
+    user_id INT UNIQUE REFERENCES USERS(id) ON DELETE CASCADE,
+    specialization VARCHAR(100) NOT NULL,
+    availability_status VARCHAR(20) DEFAULT 'AVAILABLE'
+);
+
+CREATE TABLE WARDEN (
+    id SERIAL PRIMARY KEY,
+    user_id INT UNIQUE REFERENCES USERS(id) ON DELETE CASCADE,
+    block_assigned VARCHAR(10) UNIQUE NOT NULL,
+    designation VARCHAR(100) NOT NULL
+);
+
+CREATE TABLE COMPLAINT_CATEGORIES (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(100) UNIQUE NOT NULL,
+    description TEXT,
+    priority_level VARCHAR(20) NOT NULL
+);
+
+CREATE TABLE SERVICE_REQUESTS (
+    id SERIAL PRIMARY KEY,
+    student_id INT REFERENCES STUDENTS(id) ON DELETE CASCADE,
+    category_id INT REFERENCES COMPLAINT_CATEGORIES(id),
+    assigned_staff_id INT REFERENCES MAINTENANCE_STAFF(id),
+    title VARCHAR(200) NOT NULL,
+    description TEXT NOT NULL,
+    staff_status VARCHAR(20) DEFAULT 'PENDING',
+    staff_remarks TEXT,
+    staff_reviewed_at TIMESTAMP,
+    warden_status VARCHAR(20) DEFAULT 'PENDING',
+    reviewed_by_warden_id INT REFERENCES WARDEN(id),
+    warden_remarks TEXT,
+    warden_reviewed_at TIMESTAMP,
+    submitted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    resolved_at TIMESTAMP
+);
+
+---------------------------------------------------------------------------
+
+6.2 DATA INSERTION QUERIES
+
+The data insertion queries are used to populate the tables with initial or sample records so that the system can be tested and demonstrated. These queries insert values into users, students, maintenance staff, warden, complaint categories, and service requests tables. They are useful for verifying relationships, generating outputs, and testing SQL operations such as joins and reports.
+
+6.2.1 INSERTION INTO USERS
+
+INSERT INTO USERS (name, email, password, role) VALUES
+('Aarav Sharma',  'student01@hostel.com', 'hashed_pw_1', 'STUDENT'),
+('Mike Johnson',  'staff01@hostel.com',   'hashed_pw_2', 'MAINTENANCE'),
+('Sarah Wilson',  'warden01@hostel.com',  'hashed_pw_3', 'WARDEN');
+
+6.2.2 INSERTION INTO STUDENTS
+
+INSERT INTO STUDENTS (user_id, roll_number, room_number, block, department, year)
+VALUES (1, '24CS001', 'A-101', 'A', 'CSE', 2);
+
+6.2.3 INSERTION INTO MAINTENANCE_STAFF
+
+INSERT INTO MAINTENANCE_STAFF (user_id, specialization, availability_status)
+VALUES (2, 'Electrical', 'AVAILABLE');
+
+6.2.4 INSERTION INTO WARDEN
+
+INSERT INTO WARDEN (user_id, block_assigned, designation)
+VALUES (3, 'A', 'Chief Warden');
+
+6.2.5 INSERTION INTO SERVICE_REQUESTS
+
+INSERT INTO SERVICE_REQUESTS
+(student_id, category_id, title, description)
+VALUES (1, 1, 'Room Light Not Working', 'The ceiling light in my room has stopped working completely.');
+
+---------------------------------------------------------------------------
+
+6.3 JOINS (INNER, LEFT)
+
+Join queries are used to combine data from multiple related tables based on common columns. In the Smart Hostel Service System, joins help retrieve meaningful combined information such as student complaint records, maintenance staff assignment details, and warden resolution status. INNER JOIN returns only matching records from related tables, while LEFT JOIN returns all records from the left table even if no matching row exists in the right table.
+
+6.3.1 SERVICE REQUESTS & STUDENTS (INNER JOIN)
+
+SELECT sr.id, s.roll_number, u.name, sr.title,
+sr.staff_status, sr.warden_status
+FROM SERVICE_REQUESTS sr
+INNER JOIN STUDENTS s ON sr.student_id = s.id
+INNER JOIN USERS u ON s.user_id = u.id;
+
+6.3.2 SERVICE REQUESTS & COMPLAINT CATEGORIES (INNER JOIN)
+
+SELECT sr.id, cc.name AS category, sr.description, sr.staff_status
+FROM SERVICE_REQUESTS sr
+INNER JOIN COMPLAINT_CATEGORIES cc ON sr.category_id = cc.id;
+
+6.3.3 STUDENTS & SERVICE REQUESTS (LEFT JOIN)
+
+SELECT s.roll_number, u.name, sr.id AS request_id, sr.staff_status
+FROM STUDENTS s
+LEFT JOIN SERVICE_REQUESTS sr ON s.id = sr.student_id
+INNER JOIN USERS u ON s.user_id = u.id;
+
+6.3.4 MAINTENANCE STAFF & SERVICE REQUESTS (LEFT JOIN)
+
+SELECT u.name AS staff_name, sr.id AS request_id,
+sr.staff_status, sr.staff_remarks
+FROM MAINTENANCE_STAFF ms
+LEFT JOIN SERVICE_REQUESTS sr ON ms.id = sr.assigned_staff_id
+INNER JOIN USERS u ON ms.user_id = u.id;
+
+---------------------------------------------------------------------------
+
+6.4 SUBQUERIES
+
+Subqueries are queries written inside another query to perform intermediate calculations or filtering. They are useful when the result of one query is needed by another. In the Smart Hostel Service System, subqueries can be used to find students with pending complaints, identify blocks with the most service requests, or retrieve maintenance staff who have resolved at least one request.
+
+6.4.1 STUDENTS WITH AT LEAST ONE PENDING REQUEST
+
+SELECT name, email FROM USERS
+WHERE id IN (
+    SELECT s.user_id FROM STUDENTS s
+    JOIN SERVICE_REQUESTS sr ON s.id = sr.student_id
+    WHERE sr.staff_status = 'PENDING'
+);
+
+6.4.2 COMPLAINT CATEGORIES USED MORE THAN ONCE
+
+SELECT name FROM COMPLAINT_CATEGORIES
+WHERE id IN (
+    SELECT category_id FROM SERVICE_REQUESTS
+    GROUP BY category_id
+    HAVING COUNT(id) > 1
+);
+
+6.4.3 STUDENTS WITH RESOLVED COMPLAINTS
+
+SELECT name, email FROM USERS
+WHERE id IN (
+    SELECT s.user_id FROM STUDENTS s
+    JOIN SERVICE_REQUESTS sr ON s.id = sr.student_id
+    WHERE sr.warden_status = 'RESOLVED'
+);
+
+---------------------------------------------------------------------------
+
+6.5 COMMON TABLE EXPRESSIONS (CTE)
+
+Common Table Expressions (CTEs) are temporary named result sets that make SQL queries more readable and organized. They are especially useful for complex reporting and analytical queries. In the Smart Hostel Service System, CTEs can be used to calculate student complaint summaries, summarize staff resolutions, or prepare filtered datasets before applying further logic.
+
+6.5.1 STUDENT COMPLAINT SUMMARY
+
+WITH student_requests AS (
+    SELECT student_id, COUNT(*) AS total_requests,
+    SUM(CASE WHEN warden_status='RESOLVED' THEN 1 ELSE 0 END) AS resolved
+    FROM SERVICE_REQUESTS GROUP BY student_id)
+SELECT u.name, sr.total_requests, sr.resolved
+FROM student_requests sr
+JOIN STUDENTS s ON sr.student_id = s.id
+JOIN USERS u ON s.user_id = u.id;
+
+6.5.2 MAINTENANCE STAFF RESOLUTION SUMMARY
+
+WITH staff_resolutions AS (
+    SELECT assigned_staff_id, COUNT(*) AS total_resolved
+    FROM SERVICE_REQUESTS
+    WHERE assigned_staff_id IS NOT NULL
+    GROUP BY assigned_staff_id)
+SELECT u.name, sr.total_resolved
+FROM staff_resolutions sr
+JOIN MAINTENANCE_STAFF ms ON sr.assigned_staff_id = ms.id
+JOIN USERS u ON ms.user_id = u.id;
+
+6.5.3 BLOCK-WISE COMPLAINT SUMMARY
+
+WITH block_requests AS (
+    SELECT s.block, COUNT(sr.id) AS total_requests
+    FROM SERVICE_REQUESTS sr
+    JOIN STUDENTS s ON sr.student_id = s.id
+    GROUP BY s.block)
+SELECT block, total_requests FROM block_requests
+ORDER BY total_requests DESC;
+
+---------------------------------------------------------------------------
+
+6.6 WINDOW FUNCTIONS
+
+Window functions perform calculations across a set of rows related to the current row without collapsing the result set. They are very useful for ranking, running totals, and comparative analysis. In the Smart Hostel Service System, window functions can be used to rank students by complaint count, assign row numbers to service requests, and calculate cumulative complaint totals for reporting and analytics.
+
+6.6.1 RANK STUDENTS BY TOTAL SERVICE REQUESTS
+
+SELECT u.name, s.block, COUNT(sr.id) AS total,
+RANK() OVER (PARTITION BY s.block
+ORDER BY COUNT(sr.id) DESC) AS complaint_rank
+FROM SERVICE_REQUESTS sr
+JOIN STUDENTS s ON sr.student_id = s.id
+JOIN USERS u ON s.user_id = u.id
+GROUP BY u.name, s.block;
+
+6.6.2 ROW NUMBER FOR REQUESTS BY DATE
+
+SELECT id, student_id, title, submitted_at,
+ROW_NUMBER() OVER (ORDER BY submitted_at DESC)
+AS request_position
+FROM SERVICE_REQUESTS;
+
+6.6.3 RUNNING TOTAL OF SERVICE REQUESTS
+
+SELECT id, submitted_at, staff_status,
+COUNT(id) OVER (ORDER BY submitted_at)
+AS running_total_requests
+FROM SERVICE_REQUESTS;
+
+6.6.4 DENSE RANK MAINTENANCE STAFF BY RESOLUTIONS
+
+SELECT u.name, COUNT(sr.id) AS total_resolved,
+DENSE_RANK() OVER (ORDER BY COUNT(sr.id) DESC) AS resolution_rank
+FROM MAINTENANCE_STAFF ms
+LEFT JOIN SERVICE_REQUESTS sr
+ON ms.id = sr.assigned_staff_id
+JOIN USERS u ON ms.user_id = u.id
+GROUP BY u.name;
+
+---------------------------------------------------------------------------
+END OF DOCUMENT

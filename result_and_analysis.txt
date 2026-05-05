@@ -1,0 +1,68 @@
+9. RESULT AND ANALYSIS
+
+The results and analysis section presents the outputs generated from the Smart Hostel Service System database after executing SQL queries. It demonstrates how data stored in PostgreSQL can be used to generate meaningful insights related to users, students, maintenance staff, warden, complaint categories, and service requests. These outputs validate the correctness of the database design and show how the system supports real-world hostel complaint management operations.
+
+---------------------------------------------------------------------------
+
+9.1 SAMPLE DATA OUTPUT
+
+Sample outputs are generated from the database after inserting test data into tables such as USERS, STUDENTS, MAINTENANCE_STAFF, WARDEN, COMPLAINT_CATEGORIES, and SERVICE_REQUESTS. These outputs confirm that the relationships between tables are correctly established and that queries return accurate results.
+
+
+
+9.2 REPORTS GENERATED
+
+The Smart Hostel Service System generates analytical reports using SQL queries to provide insights into hostel service management performance. These reports help in understanding complaint trends, staff resolution activity, and block-wise service patterns.
+
+COMPLAINTS PER BLOCK
+
+SELECT s.block, COUNT(sr.id) AS total_complaints
+FROM SERVICE_REQUESTS sr
+JOIN STUDENTS s ON sr.student_id = s.id
+GROUP BY s.block;
+
+Explanation:
+This report shows the number of service requests submitted by students from each hostel block. It helps in analyzing block-wise complaint distribution and identifying blocks with high maintenance demand.
+
+COMPLAINTS PER CATEGORY
+
+SELECT cc.name, COUNT(sr.id) AS total_requests
+FROM COMPLAINT_CATEGORIES cc
+LEFT JOIN SERVICE_REQUESTS sr ON cc.id = sr.category_id
+GROUP BY cc.name;
+
+Explanation:
+This report displays the number of complaints submitted for each category such as Electrical Issues, Plumbing Problems, and Internet/WiFi. It helps in identifying the most frequently reported complaint types across the hostel facility.
+
+COMPLAINT RESOLUTION STATISTICS
+
+SELECT staff_status, COUNT(*) AS total
+FROM SERVICE_REQUESTS
+GROUP BY staff_status;
+
+Explanation:
+This report provides an overall summary of complaint resolution performance by calculating the total number of pending, in-progress, and resolved service requests. It is useful for administrative analysis and decision-making by the warden.
+
+STAFF RESOLUTION PERFORMANCE
+
+SELECT u.name AS staff_name, COUNT(sr.id) AS total_resolved
+FROM MAINTENANCE_STAFF ms
+JOIN SERVICE_REQUESTS sr ON ms.id = sr.assigned_staff_id
+JOIN USERS u ON ms.user_id = u.id
+WHERE sr.staff_status = 'RESOLVED'
+GROUP BY u.name
+ORDER BY total_resolved DESC;
+
+Explanation:
+This report ranks maintenance staff members based on the number of complaints they have successfully resolved. It helps the warden evaluate staff performance and workload distribution across the hostel facility.
+
+---------------------------------------------------------------------------
+
+9.3 PERFORMANCE OBSERVATIONS
+
+The performance of the Smart Hostel Service System is evaluated based on query execution efficiency and response time. The use of indexing on key columns such as student_id, staff_status, warden_status, category_id, and submitted_at significantly improves query speed. Complex queries involving joins, subqueries, and aggregations perform efficiently due to proper schema design and normalization across six dedicated tables.
+
+Additionally, PostgreSQL features such as JSONB for flexible metadata storage and array types for multi-value fields allow adaptable data management without compromising performance. The use of EXPLAIN ANALYZE helps in identifying slow queries and optimizing them through index usage and query rewriting. Overall, the system demonstrates good performance for handling complaint submissions, multi-level resolutions, and report generation, making it suitable for scalable real-world hostel service management applications.
+
+---------------------------------------------------------------------------
+END OF DOCUMENT

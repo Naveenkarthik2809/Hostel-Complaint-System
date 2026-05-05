@@ -1,0 +1,31 @@
+12. REFERENCES
+
+---------------------------------------------------------------------------
+
+A. BOOKS
+
+Elmasri, R., & Navathe, S. B. (2016). Fundamentals of Database Systems (7th Edition). Pearson.
+
+Walls, C. (2022). Spring in Action (6th Edition). Manning Publications.
+
+Korth, H. F., Silberschatz, A., & Sudarshan, S. (2019). Database System Concepts (7th Edition). McGraw-Hill.
+
+---------------------------------------------------------------------------
+
+B. WEBSITES
+
+Spring Boot Official         : https://spring.io/projects/spring-boot
+PostgreSQL Official          : https://www.postgresql.org
+React Official               : https://react.dev
+JWT Official                 : https://jwt.io/introduction
+
+---------------------------------------------------------------------------
+
+C. DOCUMENTATION
+
+Spring Data JPA Documentation : https://docs.spring.io/spring-data/jpa/docs/current/
+PostgreSQL Documentation      : https://www.postgresql.org/docs/current/
+Hibernate ORM Documentation   : https://hibernate.org/orm/documentation/
+
+---------------------------------------------------------------------------
+END OF DOCUMENT
